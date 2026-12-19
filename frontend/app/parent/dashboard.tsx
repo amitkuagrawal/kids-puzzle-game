@@ -14,6 +14,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { createGroup, Group } from '../../services/firebase-service';
+import { Colors, Fonts, Shadows } from '../../constants/theme';
 
 const { height } = Dimensions.get('window');
 
@@ -71,7 +72,7 @@ export default function ParentDashboard() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={28} color="white" />
+          <Ionicons name="arrow-back" size={28} color={Colors.paper} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Parent Dashboard</Text>
         <View style={styles.placeholder} />
@@ -83,7 +84,7 @@ export default function ParentDashboard() {
           <>
             {/* Title */}
             <View style={styles.titleSection}>
-              <Ionicons name="people-circle" size={50} color="#6A1B9A" />
+              <Ionicons name="people-circle" size={50} color={Colors.purple800} />
               <Text style={styles.title}>Create a Group</Text>
               <Text style={styles.subtitle}>Get a code to share with kids</Text>
             </View>
@@ -119,10 +120,10 @@ export default function ParentDashboard() {
                 disabled={loading}
               >
                 {loading ? (
-                  <ActivityIndicator color="white" />
+                  <ActivityIndicator color={Colors.paper} />
                 ) : (
                   <>
-                    <Ionicons name="add-circle" size={22} color="white" />
+                    <Ionicons name="add-circle" size={22} color={Colors.paper} />
                     <Text style={styles.buttonText}>Create Group</Text>
                   </>
                 )}
@@ -133,7 +134,7 @@ export default function ParentDashboard() {
           // Group Created - Show Code
           <>
             <View style={styles.successSection}>
-              <Ionicons name="checkmark-circle" size={50} color="#4CAF50" />
+              <Ionicons name="checkmark-circle" size={50} color={Colors.green500} />
               <Text style={styles.successTitle}>Group Created!</Text>
             </View>
 
@@ -147,19 +148,19 @@ export default function ParentDashboard() {
             {/* Action Buttons */}
             <View style={styles.actionsRow}>
               <TouchableOpacity style={styles.shareButton} onPress={handleShareCode}>
-                <Ionicons name="share-social" size={20} color="white" />
+                <Ionicons name="share-social" size={20} color={Colors.paper} />
                 <Text style={styles.shareButtonText}>Share</Text>
               </TouchableOpacity>
 
               <TouchableOpacity style={styles.newButton} onPress={handleCreateAnother}>
-                <Ionicons name="add" size={20} color="#6A1B9A" />
+                <Ionicons name="add" size={20} color={Colors.purple800} />
                 <Text style={styles.newButtonText}>New</Text>
               </TouchableOpacity>
             </View>
 
             {/* Go Home Button */}
             <TouchableOpacity style={styles.homeButton} onPress={() => router.replace('/')}>
-              <Ionicons name="home" size={22} color="white" />
+              <Ionicons name="home" size={22} color={Colors.paper} />
               <Text style={styles.homeButtonText}>Go Home</Text>
             </TouchableOpacity>
           </>
@@ -172,13 +173,13 @@ export default function ParentDashboard() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F3E5F5',
+    backgroundColor: Colors.purple50,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#6A1B9A',
+    backgroundColor: Colors.purple800,
     paddingVertical: 12,
     paddingHorizontal: 15,
   },
@@ -187,8 +188,8 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: 'bold',
-    color: 'white',
+    fontFamily: Fonts.heading,
+    color: Colors.paper,
   },
   placeholder: {
     width: 38,
@@ -204,44 +205,42 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 26,
-    fontWeight: 'bold',
-    color: '#6A1B9A',
+    fontFamily: Fonts.heading,
+    color: Colors.purple800,
     marginTop: 10,
   },
   subtitle: {
     fontSize: 14,
-    color: '#666',
+    fontFamily: Fonts.body,
+    color: Colors.ink2,
     marginTop: 5,
   },
   formCard: {
-    backgroundColor: 'white',
+    backgroundColor: Colors.paper,
     borderRadius: 20,
     padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 4,
+    ...Shadows.s1,
   },
   inputRow: {
     marginBottom: 15,
   },
   label: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#333',
+    fontFamily: Fonts.body,
+    color: Colors.ink,
     marginBottom: 6,
   },
   input: {
-    backgroundColor: '#F5F5F5',
+    backgroundColor: Colors.slate,
     borderRadius: 10,
     padding: 12,
     fontSize: 16,
+    fontFamily: Fonts.body,
     borderWidth: 1,
-    borderColor: '#E0E0E0',
+    borderColor: Colors.line,
   },
   createButton: {
-    backgroundColor: '#6A1B9A',
+    backgroundColor: Colors.purple800,
     borderRadius: 12,
     padding: 14,
     flexDirection: 'row',
@@ -251,12 +250,12 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   buttonDisabled: {
-    backgroundColor: '#CE93D8',
+    backgroundColor: Colors.purple300,
   },
   buttonText: {
     fontSize: 16,
-    fontWeight: 'bold',
-    color: 'white',
+    fontFamily: Fonts.heading,
+    color: Colors.paper,
   },
   successSection: {
     alignItems: 'center',
@@ -264,41 +263,39 @@ const styles = StyleSheet.create({
   },
   successTitle: {
     fontSize: 24,
-    fontWeight: 'bold',
-    color: '#4CAF50',
+    fontFamily: Fonts.heading,
+    color: Colors.green500,
     marginTop: 8,
   },
   codeCard: {
-    backgroundColor: 'white',
+    backgroundColor: Colors.paper,
     borderRadius: 20,
     padding: 20,
     alignItems: 'center',
     marginBottom: 15,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 4,
+    ...Shadows.s1,
   },
   codeLabel: {
     fontSize: 14,
-    color: '#666',
+    fontFamily: Fonts.body,
+    color: Colors.ink2,
   },
   codeText: {
     fontSize: 36,
-    fontWeight: 'bold',
-    color: '#6A1B9A',
+    fontFamily: Fonts.heading,
+    color: Colors.purple800,
     letterSpacing: 4,
     marginVertical: 8,
   },
   groupNameText: {
     fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
+    fontFamily: Fonts.body,
+    color: Colors.ink,
   },
   dateText: {
     fontSize: 12,
-    color: '#999',
+    fontFamily: Fonts.body,
+    color: Colors.ink3,
     marginTop: 5,
   },
   actionsRow: {
@@ -308,7 +305,7 @@ const styles = StyleSheet.create({
   },
   shareButton: {
     flex: 1,
-    backgroundColor: '#4CAF50',
+    backgroundColor: Colors.green500,
     borderRadius: 12,
     padding: 12,
     flexDirection: 'row',
@@ -318,12 +315,12 @@ const styles = StyleSheet.create({
   },
   shareButtonText: {
     fontSize: 15,
-    fontWeight: 'bold',
-    color: 'white',
+    fontFamily: Fonts.heading,
+    color: Colors.paper,
   },
   newButton: {
     flex: 1,
-    backgroundColor: 'white',
+    backgroundColor: Colors.paper,
     borderRadius: 12,
     padding: 12,
     flexDirection: 'row',
@@ -331,15 +328,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     borderWidth: 2,
-    borderColor: '#6A1B9A',
+    borderColor: Colors.purple800,
   },
   newButtonText: {
     fontSize: 15,
-    fontWeight: 'bold',
-    color: '#6A1B9A',
+    fontFamily: Fonts.heading,
+    color: Colors.purple800,
   },
   homeButton: {
-    backgroundColor: '#2196F3',
+    backgroundColor: Colors.blue500,
     borderRadius: 12,
     padding: 14,
     flexDirection: 'row',
@@ -349,8 +346,8 @@ const styles = StyleSheet.create({
   },
   homeButtonText: {
     fontSize: 16,
-    fontWeight: 'bold',
-    color: 'white',
+    fontFamily: Fonts.heading,
+    color: Colors.paper,
   },
   instructionsCard: {
     backgroundColor: '#FFF8E1',
@@ -359,13 +356,14 @@ const styles = StyleSheet.create({
   },
   instructionsTitle: {
     fontSize: 16,
-    fontWeight: 'bold',
+    fontFamily: Fonts.heading,
     color: '#F57F17',
     marginBottom: 8,
   },
   instructionText: {
     fontSize: 13,
-    color: '#555',
+    fontFamily: Fonts.body,
+    color: Colors.ink2,
     marginBottom: 4,
   },
 });

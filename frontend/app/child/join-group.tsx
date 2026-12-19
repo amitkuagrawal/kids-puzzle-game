@@ -15,6 +15,8 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { joinGroup, getGroup } from '../../services/firebase-service';
+import { Colors, Fonts, Shadows } from '../../constants/theme';
+import Pip from '../../components/Pip';
 
 const { height } = Dimensions.get('window');
 
@@ -77,12 +79,12 @@ export default function JoinGroup() {
         >
           {/* Back Button */}
           <TouchableOpacity style={styles.backBtn} onPress={() => setShowCodeInput(false)}>
-            <Ionicons name="arrow-back" size={28} color="#2196F3" />
+            <Ionicons name="arrow-back" size={28} color={Colors.blue500} />
           </TouchableOpacity>
 
           {/* Header */}
           <View style={styles.headerSmall}>
-            <Ionicons name="people-circle" size={60} color="#2196F3" />
+            <Pip size={80} mood="happy" />
             <Text style={styles.headerTitleSmall}>Enter Group Code</Text>
           </View>
 
@@ -105,10 +107,10 @@ export default function JoinGroup() {
               disabled={loading}
             >
               {loading ? (
-                <ActivityIndicator color="white" />
+                <ActivityIndicator color={Colors.paper} />
               ) : (
                 <>
-                  <Ionicons name="enter" size={24} color="white" />
+                  <Ionicons name="enter" size={24} color={Colors.paper} />
                   <Text style={styles.actionButtonText}>Join Group</Text>
                 </>
               )}
@@ -129,7 +131,7 @@ export default function JoinGroup() {
       <View style={styles.content}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.emoji}>🎮</Text>
+          <Pip size={100} mood="wow" />
           <Text style={styles.headerTitle}>How do you want to play?</Text>
         </View>
 
@@ -137,27 +139,27 @@ export default function JoinGroup() {
         <View style={styles.optionsContainer}>
           {/* Play Alone Option */}
           <TouchableOpacity style={styles.optionCard} onPress={handlePlayAlone}>
-            <View style={[styles.optionIcon, { backgroundColor: '#E8F5E9' }]}>
-              <Ionicons name="person" size={40} color="#4CAF50" />
+            <View style={[styles.optionIcon, { backgroundColor: Colors.green50 }]}>
+              <Ionicons name="person" size={40} color={Colors.green500} />
             </View>
             <Text style={styles.optionTitle}>Play Alone</Text>
             <Text style={styles.optionDesc}>Practice puzzles by yourself</Text>
-            <View style={[styles.optionBtn, { backgroundColor: '#4CAF50' }]}>
+            <View style={[styles.optionBtn, { backgroundColor: Colors.green500 }]}>
               <Text style={styles.optionBtnText}>Start Playing</Text>
-              <Ionicons name="arrow-forward" size={20} color="white" />
+              <Ionicons name="arrow-forward" size={20} color={Colors.paper} />
             </View>
           </TouchableOpacity>
 
           {/* Join Group Option */}
           <TouchableOpacity style={styles.optionCard} onPress={() => setShowCodeInput(true)}>
-            <View style={[styles.optionIcon, { backgroundColor: '#E3F2FD' }]}>
-              <Ionicons name="people" size={40} color="#2196F3" />
+            <View style={[styles.optionIcon, { backgroundColor: Colors.blue50 }]}>
+              <Ionicons name="people" size={40} color={Colors.blue500} />
             </View>
             <Text style={styles.optionTitle}>Join a Group</Text>
             <Text style={styles.optionDesc}>Compete with friends & family</Text>
-            <View style={[styles.optionBtn, { backgroundColor: '#2196F3' }]}>
+            <View style={[styles.optionBtn, { backgroundColor: Colors.blue500 }]}>
               <Text style={styles.optionBtnText}>Enter Code</Text>
-              <Ionicons name="arrow-forward" size={20} color="white" />
+              <Ionicons name="arrow-forward" size={20} color={Colors.paper} />
             </View>
           </TouchableOpacity>
         </View>
@@ -174,7 +176,7 @@ export default function JoinGroup() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FEEAC9',
+    backgroundColor: Colors.cream300,
   },
   content: {
     flex: 1,
@@ -192,13 +194,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 30,
   },
-  emoji: {
-    fontSize: 50,
-  },
   headerTitle: {
     fontSize: 26,
-    fontWeight: 'bold',
-    color: '#333',
+    fontFamily: Fonts.heading,
+    color: Colors.ink,
     marginTop: 10,
     textAlign: 'center',
   },
@@ -209,8 +208,8 @@ const styles = StyleSheet.create({
   },
   headerTitleSmall: {
     fontSize: 24,
-    fontWeight: 'bold',
-    color: '#2196F3',
+    fontFamily: Fonts.heading,
+    color: Colors.blue500,
     marginTop: 10,
   },
   optionsContainer: {
@@ -219,15 +218,11 @@ const styles = StyleSheet.create({
   },
   optionCard: {
     flex: 1,
-    backgroundColor: 'white',
+    backgroundColor: Colors.paper,
     borderRadius: 20,
     padding: 15,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 4,
+    ...Shadows.s1,
   },
   optionIcon: {
     width: 70,
@@ -239,13 +234,14 @@ const styles = StyleSheet.create({
   },
   optionTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
+    fontFamily: Fonts.heading,
+    color: Colors.ink,
     marginBottom: 5,
   },
   optionDesc: {
     fontSize: 12,
-    color: '#666',
+    fontFamily: Fonts.body,
+    color: Colors.ink2,
     textAlign: 'center',
     marginBottom: 12,
   },
@@ -259,29 +255,25 @@ const styles = StyleSheet.create({
   },
   optionBtnText: {
     fontSize: 14,
-    fontWeight: 'bold',
-    color: 'white',
+    fontFamily: Fonts.heading,
+    color: Colors.paper,
   },
   inputCard: {
-    backgroundColor: 'white',
+    backgroundColor: Colors.paper,
     borderRadius: 20,
     padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 4,
+    ...Shadows.s1,
   },
   input: {
-    backgroundColor: '#F5F5F5',
+    backgroundColor: Colors.slate,
     borderRadius: 12,
     padding: 15,
     fontSize: 28,
     letterSpacing: 6,
     textAlign: 'center',
-    fontWeight: 'bold',
+    fontFamily: Fonts.heading,
     borderWidth: 2,
-    borderColor: '#2196F3',
+    borderColor: Colors.blue500,
     marginBottom: 15,
   },
   actionButton: {
@@ -293,25 +285,27 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   joinBtn: {
-    backgroundColor: '#4CAF50',
+    backgroundColor: Colors.green500,
   },
   btnDisabled: {
-    backgroundColor: '#A5D6A7',
+    backgroundColor: Colors.green200,
   },
   actionButtonText: {
     fontSize: 18,
-    fontWeight: 'bold',
-    color: 'white',
+    fontFamily: Fonts.heading,
+    color: Colors.paper,
   },
   hintText: {
     fontSize: 14,
-    color: '#666',
+    fontFamily: Fonts.body,
+    color: Colors.ink2,
     textAlign: 'center',
     marginTop: 15,
   },
   footerText: {
     fontSize: 14,
-    color: '#888',
+    fontFamily: Fonts.body,
+    color: Colors.ink3,
     textAlign: 'center',
     marginTop: 25,
   },

@@ -18,6 +18,8 @@ import {
   LeaderboardEntry,
   ACHIEVEMENTS,
 } from '../../services/firebase-service';
+import { Colors, Fonts, Shadows } from '../../constants/theme';
+import Pip from '../../components/Pip';
 
 export default function Leaderboard() {
   const router = useRouter();
@@ -63,8 +65,7 @@ export default function Leaderboard() {
 
       const data = await getGroupLeaderboard(profile.groupId);
       setLeaderboard(data);
-    } catch (error) {
-      console.error('Error loading leaderboard:', error);
+    } catch {
       Alert.alert('Error', 'Could not load leaderboard. Please try again.');
     } finally {
       setLoading(false);
@@ -99,10 +100,10 @@ export default function Leaderboard() {
   };
 
   const getRankColor = (rank: number): string => {
-    if (rank === 1) return '#FFD700'; // Gold
-    if (rank === 2) return '#C0C0C0'; // Silver
-    if (rank === 3) return '#CD7F32'; // Bronze
-    return '#2196F3';
+    if (rank === 1) return Colors.gold500; // Gold
+    if (rank === 2) return Colors.silver; // Silver
+    if (rank === 3) return Colors.bronze; // Bronze
+    return Colors.blue500;
   };
 
   const getRankIcon = (rank: number) => {
@@ -114,7 +115,7 @@ export default function Leaderboard() {
 
   const getStreakColor = (streak: number): string => {
     if (streak >= 30) return '#FF5722';
-    if (streak >= 7) return '#FF9800';
+    if (streak >= 7) return Colors.orange500;
     if (streak >= 3) return '#FFC107';
     return '#9E9E9E';
   };
@@ -124,13 +125,13 @@ export default function Leaderboard() {
       <SafeAreaView style={styles.container} edges={['top']}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={32} color="white" />
+            <Ionicons name="arrow-back" size={32} color={Colors.paper} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Leaderboard</Text>
           <View style={styles.placeholder} />
         </View>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#2196F3" />
+          <ActivityIndicator size="large" color={Colors.blue500} />
           <Text style={styles.loadingText}>Loading leaderboard...</Text>
         </View>
       </SafeAreaView>
@@ -142,17 +143,17 @@ export default function Leaderboard() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={32} color="white" />
+          <Ionicons name="arrow-back" size={32} color={Colors.paper} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Leaderboard</Text>
         <TouchableOpacity onPress={onRefresh} style={styles.refreshButton}>
-          <Ionicons name="refresh" size={28} color="white" />
+          <Ionicons name="refresh" size={28} color={Colors.paper} />
         </TouchableOpacity>
       </View>
 
       {/* Info Banner */}
       <View style={styles.infoBanner}>
-        <Ionicons name="trophy" size={24} color="#FFD700" />
+        <Ionicons name="trophy" size={24} color={Colors.gold500} />
         <Text style={styles.infoText}>
           {leaderboard.length} {leaderboard.length === 1 ? 'player' : 'players'} in your group
         </Text>
@@ -167,7 +168,7 @@ export default function Leaderboard() {
       >
         {leaderboard.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <Ionicons name="people-outline" size={80} color="#ccc" />
+            <Pip size={100} mood="wow" />
             <Text style={styles.emptyTitle}>No Players Yet</Text>
             <Text style={styles.emptyText}>
               Share your group code with friends so they can join!
@@ -184,7 +185,7 @@ export default function Leaderboard() {
               >
                 {/* Rank Badge */}
                 <View style={[styles.rankBadge, { backgroundColor: getRankColor(entry.rank) }]}>
-                  <Ionicons name={getRankIcon(entry.rank)} size={20} color="white" />
+                  <Ionicons name={getRankIcon(entry.rank)} size={20} color={Colors.paper} />
                   <Text style={styles.rankText}>{entry.rank}</Text>
                 </View>
 
@@ -206,14 +207,14 @@ export default function Leaderboard() {
                   <View style={styles.statsGrid}>
                     {/* Puzzles Completed */}
                     <View style={styles.statItem}>
-                      <Ionicons name="extension-puzzle" size={16} color="#2196F3" />
+                      <Ionicons name="extension-puzzle" size={16} color={Colors.blue500} />
                       <Text style={styles.statValue}>{entry.totalPuzzlesCompleted}</Text>
                       <Text style={styles.statLabel}>Puzzles</Text>
                     </View>
 
                     {/* Completion % */}
                     <View style={styles.statItem}>
-                      <Ionicons name="checkmark-circle" size={16} color="#4CAF50" />
+                      <Ionicons name="checkmark-circle" size={16} color={Colors.green500} />
                       <Text style={styles.statValue}>{entry.levelCompletionPercentage}%</Text>
                       <Text style={styles.statLabel}>Complete</Text>
                     </View>
@@ -256,7 +257,7 @@ export default function Leaderboard() {
 
                   {/* Last Played */}
                   <View style={styles.lastPlayedRow}>
-                    <Ionicons name="time-outline" size={14} color="#999" />
+                    <Ionicons name="time-outline" size={14} color={Colors.ink3} />
                     <Text style={styles.lastPlayedText}>
                       Last played: {getLastPlayedText(entry.lastPlayedDate)}
                     </Text>
@@ -277,20 +278,16 @@ export default function Leaderboard() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: Colors.slate,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#2196F3',
+    backgroundColor: Colors.blue500,
     paddingVertical: 20,
     paddingHorizontal: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
-    elevation: 8,
+    ...Shadows.s3,
   },
   backButton: {
     padding: 5,
@@ -300,8 +297,8 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 28,
-    fontWeight: 'bold',
-    color: 'white',
+    fontFamily: Fonts.heading,
+    color: Colors.paper,
   },
   placeholder: {
     width: 42,
@@ -310,14 +307,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#1976D2',
+    backgroundColor: Colors.blue700,
     paddingVertical: 12,
     gap: 10,
   },
   infoText: {
     fontSize: 14,
-    fontWeight: 'bold',
-    color: 'white',
+    fontFamily: Fonts.heading,
+    color: Colors.paper,
   },
   loadingContainer: {
     flex: 1,
@@ -326,7 +323,8 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 16,
-    color: '#666',
+    fontFamily: Fonts.body,
+    color: Colors.ink2,
     marginTop: 15,
   },
   scrollView: {
@@ -343,32 +341,29 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 24,
-    fontWeight: 'bold',
-    color: '#999',
+    fontFamily: Fonts.heading,
+    color: Colors.ink3,
     marginTop: 20,
     marginBottom: 10,
   },
   emptyText: {
     fontSize: 16,
-    color: '#999',
+    fontFamily: Fonts.body,
+    color: Colors.ink3,
     textAlign: 'center',
   },
   playerCard: {
-    backgroundColor: 'white',
+    backgroundColor: Colors.paper,
     borderRadius: 15,
     padding: 15,
     marginBottom: 12,
     flexDirection: 'row',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    ...Shadows.s1,
   },
   currentUserCard: {
-    backgroundColor: '#E3F2FD',
+    backgroundColor: Colors.blue50,
     borderWidth: 2,
-    borderColor: '#2196F3',
+    borderColor: Colors.blue500,
   },
   rankBadge: {
     width: 50,
@@ -380,8 +375,8 @@ const styles = StyleSheet.create({
   },
   rankText: {
     fontSize: 14,
-    fontWeight: 'bold',
-    color: 'white',
+    fontFamily: Fonts.heading,
+    color: Colors.paper,
     marginTop: 2,
   },
   playerInfo: {
@@ -395,17 +390,17 @@ const styles = StyleSheet.create({
   },
   playerName: {
     fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
+    fontFamily: Fonts.heading,
+    color: Colors.ink,
     flex: 1,
   },
   currentUserText: {
-    color: '#2196F3',
+    color: Colors.blue500,
   },
   levelBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF3E0',
+    backgroundColor: Colors.amber50,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -413,11 +408,12 @@ const styles = StyleSheet.create({
   },
   levelIcon: {
     fontSize: 16,
+    fontFamily: Fonts.body,
   },
   levelText: {
     fontSize: 13,
-    fontWeight: 'bold',
-    color: '#F57C00',
+    fontFamily: Fonts.heading,
+    color: Colors.amber700,
   },
   statsGrid: {
     flexDirection: 'row',
@@ -433,12 +429,13 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333',
+    fontFamily: Fonts.heading,
+    color: Colors.ink,
   },
   statLabel: {
     fontSize: 11,
-    color: '#666',
+    fontFamily: Fonts.body,
+    color: Colors.ink2,
   },
   achievementsRow: {
     flexDirection: 'row',
@@ -448,7 +445,8 @@ const styles = StyleSheet.create({
   },
   achievementsLabel: {
     fontSize: 12,
-    color: '#666',
+    fontFamily: Fonts.body,
+    color: Colors.ink2,
   },
   achievementsList: {
     flexDirection: 'row',
@@ -456,11 +454,12 @@ const styles = StyleSheet.create({
   },
   achievementIcon: {
     fontSize: 18,
+    fontFamily: Fonts.body,
   },
   achievementsMore: {
     fontSize: 12,
-    color: '#999',
-    fontWeight: 'bold',
+    color: Colors.ink3,
+    fontFamily: Fonts.heading,
   },
   lastPlayedRow: {
     flexDirection: 'row',
@@ -469,6 +468,7 @@ const styles = StyleSheet.create({
   },
   lastPlayedText: {
     fontSize: 12,
-    color: '#999',
+    fontFamily: Fonts.body,
+    color: Colors.ink3,
   },
 });

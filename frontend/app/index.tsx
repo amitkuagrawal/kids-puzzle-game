@@ -1,9 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Animated, Dimensions } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Analytics } from '../utils/analytics';
 import { getUserProfile } from '../services/firebase-service';
+import { getLevelProgress } from '../utils/localStorage';
+import { coinsFromProgress, levelFill } from '../utils/rewards';
 import { Colors, Fonts, FontSizes, Spacing } from '../constants/theme';
 import Pip from '../components/Pip';
 import CoinChip from '../components/CoinChip';
@@ -15,8 +17,9 @@ const FLOATERS = ['⭐', '✨', '💫', '🌟'];
 
 export default function Index() {
   const router = useRouter();
-  const [coins] = useState(120);
-  const [level] = useState(3);
+  const [coins, setCoins] = useState(0);
+  const [level, setLevel] = useState(1);
+  const [fill, setFill] = useState(0);
   const [pressed, setPressed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -45,6 +48,22 @@ export default function Index() {
       ).start();
     });
   }, []);
+
+  // Refresh coins and level every time the home screen comes into view
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      getLevelProgress()
+        .then((p) => {
+          if (!active) return;
+          setCoins(coinsFromProgress(p));
+          setLevel(p.currentLevel);
+          setFill(levelFill(p));
+        })
+        .catch(() => {});
+      return () => { active = false; };
+    }, [])
+  );
 
   const goPlay = async () => {
     try {
@@ -84,7 +103,7 @@ export default function Index() {
 
       {/* Top row: level + coins */}
       <View style={styles.topRow}>
-        <LevelRing level={level} fill={0.65} size={50} />
+        <LevelRing level={level} fill={fill} size={50} />
         <CoinChip value={coins} big />
       </View>
 

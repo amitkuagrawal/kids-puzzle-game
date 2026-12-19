@@ -14,6 +14,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getLevelProgress, LevelProgress } from '../../utils/localStorage';
 import { getUserProfile, getGroup, leaveGroup } from '../../services/firebase-service';
+import { Colors, Fonts, Shadows } from '../../constants/theme';
+import Pip from '../../components/Pip';
+import CoinChip from '../../components/CoinChip';
+import LevelRing from '../../components/LevelRing';
+import { coinsFromProgress, levelFill } from '../../utils/rewards';
 
 const { width } = Dimensions.get('window');
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
@@ -41,7 +46,7 @@ const LEVELS: LevelData[] = [
     level: 1,
     name: 'Level 1',
     icon: '⭐',
-    color: '#4CAF50',
+    color: Colors.green500,
     gridSize: '2×2',
     pieces: 4,
     difficulty: 'baby_easy',
@@ -51,7 +56,7 @@ const LEVELS: LevelData[] = [
     level: 2,
     name: 'Level 2',
     icon: '🌟',
-    color: '#2196F3',
+    color: Colors.blue500,
     gridSize: '3×3',
     pieces: 9,
     difficulty: 'easy',
@@ -61,7 +66,7 @@ const LEVELS: LevelData[] = [
     level: 3,
     name: 'Level 3',
     icon: '✨',
-    color: '#FF9800',
+    color: Colors.orange500,
     gridSize: '3×4',
     pieces: 12,
     difficulty: 'medium',
@@ -71,7 +76,7 @@ const LEVELS: LevelData[] = [
     level: 4,
     name: 'Level 4',
     icon: '💫',
-    color: '#9C27B0',
+    color: Colors.purple500,
     gridSize: '4×4',
     pieces: 16,
     difficulty: 'hard',
@@ -81,7 +86,7 @@ const LEVELS: LevelData[] = [
     level: 5,
     name: 'Level 5',
     icon: '🏆',
-    color: '#F44336',
+    color: Colors.red500,
     gridSize: '4×5',
     pieces: 20,
     difficulty: 'expert',
@@ -131,8 +136,7 @@ export default function LevelSelect() {
 
       setCheckingProfile(false);
       loadProgressAndPuzzles();
-    } catch (error) {
-      console.error('Error checking profile:', error);
+    } catch {
       setCheckingProfile(false);
       loadProgressAndPuzzles();
     }
@@ -164,6 +168,7 @@ export default function LevelSelect() {
 
       try {
         // Create fetch with timeout
+        if (!BACKEND_URL) throw new Error('offline');
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
 
@@ -180,9 +185,8 @@ export default function LevelSelect() {
             allPuzzles.push(...cat.puzzles);
           }
         });
-      } catch (fetchError) {
-        // If fetch fails or times out, create placeholder puzzles
-        console.log('Using placeholder puzzles (backend not available)');
+      } catch {
+        // Backend not configured, offline or timed out: fall back to placeholders quietly
 
         // Create 25 placeholder puzzles (5 per level)
         for (let i = 1; i <= 25; i++) {
@@ -220,8 +224,7 @@ export default function LevelSelect() {
       }
 
       setLevelPuzzles(puzzlesPerLevel);
-    } catch (error) {
-      console.error('Error loading progress and puzzles:', error);
+    } catch {
       Alert.alert('Error', 'Could not load level data. Please try again.');
     } finally {
       setLoading(false);
@@ -283,7 +286,8 @@ export default function LevelSelect() {
     return (
       <SafeAreaView style={styles.container} edges={['top']}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#4CAF50" />
+          <Pip size={100} mood="happy" />
+          <ActivityIndicator size="large" color={Colors.green500} style={{ marginTop: 16 }} />
           <Text style={styles.loadingText}>{checkingProfile ? 'Getting ready...' : 'Loading levels...'}</Text>
         </View>
       </SafeAreaView>
@@ -295,23 +299,23 @@ export default function LevelSelect() {
     return (
       <SafeAreaView style={styles.container} edges={['top']}>
         <View style={styles.welcomeBackContainer}>
-          <Text style={styles.welcomeBackEmoji}>👋</Text>
+          <Pip size={110} mood="party" hat="party" />
           <Text style={styles.welcomeBackTitle}>Welcome back, {userProfile.displayName}!</Text>
           
           <View style={styles.groupInfoCard}>
-            <Ionicons name="people" size={40} color="#2196F3" />
+            <Ionicons name="people" size={40} color={Colors.blue500} />
             <Text style={styles.groupInfoTitle}>You're in a group!</Text>
             <Text style={styles.groupInfoName}>{userGroup.groupName}</Text>
             <Text style={styles.groupInfoCode}>Code: {userGroup.groupId}</Text>
           </View>
           
           <TouchableOpacity style={styles.continueGroupButton} onPress={handleContinueWithGroup}>
-            <Ionicons name="trophy" size={24} color="white" />
+            <Ionicons name="trophy" size={24} color={Colors.paper} />
             <Text style={styles.continueGroupText}>Continue with Group</Text>
           </TouchableOpacity>
           
           <TouchableOpacity style={styles.playAloneButton} onPress={handlePlayIndividually}>
-            <Ionicons name="person" size={20} color="#666" />
+            <Ionicons name="person" size={20} color={Colors.ink2} />
             <Text style={styles.playAloneText}>Play Individually (Leave Group)</Text>
           </TouchableOpacity>
         </View>
@@ -324,16 +328,24 @@ export default function LevelSelect() {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={32} color="white" />
+          <Ionicons name="arrow-back" size={32} color={Colors.paper} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Choose a Level!</Text>
         <TouchableOpacity
           onPress={() => router.push('/child/leaderboard')}
           style={styles.leaderboardButton}
         >
-          <Ionicons name="trophy" size={28} color="white" />
+          <Ionicons name="trophy" size={28} color={Colors.paper} />
         </TouchableOpacity>
       </View>
+
+      {/* Progress chips */}
+      {progress && (
+        <View style={styles.chipsRow}>
+          <LevelRing level={progress.currentLevel} fill={levelFill(progress)} size={46} />
+          <CoinChip value={coinsFromProgress(progress)} />
+        </View>
+      )}
 
       {/* Level Selection */}
       <ScrollView
@@ -362,7 +374,7 @@ export default function LevelSelect() {
                   <Text style={styles.levelIcon}>{levelData.icon}</Text>
                   {!unlocked && (
                     <View style={styles.lockOverlay}>
-                      <Ionicons name="lock-closed" size={40} color="white" />
+                      <Ionicons name="lock-closed" size={40} color={Colors.paper} />
                     </View>
                   )}
                 </View>
@@ -379,7 +391,7 @@ export default function LevelSelect() {
                       <Ionicons
                         name="grid"
                         size={18}
-                        color={unlocked ? levelData.color : '#999'}
+                        color={unlocked ? levelData.color : Colors.ink3}
                       />
                       <Text style={[styles.detailText, !unlocked && styles.textLocked]}>
                         {levelData.gridSize} Grid
@@ -389,7 +401,7 @@ export default function LevelSelect() {
                       <Ionicons
                         name="extension-puzzle"
                         size={18}
-                        color={unlocked ? levelData.color : '#999'}
+                        color={unlocked ? levelData.color : Colors.ink3}
                       />
                       <Text style={[styles.detailText, !unlocked && styles.textLocked]}>
                         {levelData.pieces} Pieces
@@ -415,20 +427,16 @@ export default function LevelSelect() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#E3F2FD',
+    backgroundColor: Colors.blue50,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#2196F3',
+    backgroundColor: Colors.blue500,
     paddingVertical: 20,
     paddingHorizontal: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
-    elevation: 8,
+    ...Shadows.s3,
   },
   backButton: {
     padding: 5,
@@ -438,8 +446,8 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 28,
-    fontWeight: 'bold',
-    color: 'white',
+    fontFamily: Fonts.heading,
+    color: Colors.paper,
   },
   placeholder: {
     width: 42,
@@ -451,9 +459,16 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 20,
-    color: '#4CAF50',
+    color: Colors.green500,
     marginTop: 20,
-    fontWeight: '600',
+    fontFamily: Fonts.body,
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 14,
   },
   scrollView: {
     flex: 1,
@@ -467,15 +482,11 @@ const styles = StyleSheet.create({
   },
   levelCard: {
     flexDirection: 'row',
-    backgroundColor: 'white',
+    backgroundColor: Colors.paper,
     borderRadius: 20,
     padding: 15,
     borderWidth: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
-    elevation: 5,
+    ...Shadows.s2,
   },
   levelCardLocked: {
     opacity: 0.6,
@@ -490,6 +501,7 @@ const styles = StyleSheet.create({
   },
   levelIcon: {
     fontSize: 50,
+    fontFamily: Fonts.body,
   },
   lockOverlay: {
     ...StyleSheet.absoluteFillObject,
@@ -505,12 +517,13 @@ const styles = StyleSheet.create({
   },
   levelName: {
     fontSize: 24,
-    fontWeight: 'bold',
-    color: '#333',
+    fontFamily: Fonts.heading,
+    color: Colors.ink,
   },
   levelDescription: {
     fontSize: 14,
-    color: '#666',
+    fontFamily: Fonts.body,
+    color: Colors.ink2,
     marginTop: 2,
   },
   levelDetails: {
@@ -525,11 +538,11 @@ const styles = StyleSheet.create({
   },
   detailText: {
     fontSize: 13,
-    color: '#666',
-    fontWeight: '600',
+    color: Colors.ink2,
+    fontFamily: Fonts.body,
   },
   textLocked: {
-    color: '#999',
+    color: Colors.ink3,
   },
   statusBadge: {
     alignSelf: 'flex-start',
@@ -540,8 +553,8 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: 12,
-    fontWeight: 'bold',
-    color: 'white',
+    fontFamily: Fonts.heading,
+    color: Colors.paper,
   },
   // Welcome back styles
   welcomeBackContainer: {
@@ -550,45 +563,38 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  welcomeBackEmoji: {
-    fontSize: 60,
-    marginBottom: 10,
-  },
   welcomeBackTitle: {
     fontSize: 26,
-    fontWeight: 'bold',
-    color: '#333',
+    fontFamily: Fonts.heading,
+    color: Colors.ink,
     marginBottom: 20,
     textAlign: 'center',
   },
   groupInfoCard: {
-    backgroundColor: 'white',
+    backgroundColor: Colors.paper,
     borderRadius: 20,
     padding: 25,
     alignItems: 'center',
     marginBottom: 25,
     width: '100%',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 4,
+    ...Shadows.s1,
   },
   groupInfoTitle: {
     fontSize: 18,
-    fontWeight: '600',
-    color: '#2196F3',
+    fontFamily: Fonts.body,
+    color: Colors.blue500,
     marginTop: 10,
   },
   groupInfoName: {
     fontSize: 22,
-    fontWeight: 'bold',
-    color: '#333',
+    fontFamily: Fonts.heading,
+    color: Colors.ink,
     marginTop: 5,
   },
   groupInfoCode: {
     fontSize: 14,
-    color: '#666',
+    fontFamily: Fonts.body,
+    color: Colors.ink2,
     marginTop: 5,
   },
   continueGroupButton: {
@@ -596,7 +602,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    backgroundColor: '#4CAF50',
+    backgroundColor: Colors.green500,
     borderRadius: 15,
     padding: 16,
     width: '100%',
@@ -604,21 +610,22 @@ const styles = StyleSheet.create({
   },
   continueGroupText: {
     fontSize: 18,
-    fontWeight: 'bold',
-    color: 'white',
+    fontFamily: Fonts.heading,
+    color: Colors.paper,
   },
   playAloneButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: Colors.slate,
     borderRadius: 12,
     padding: 14,
     width: '100%',
   },
   playAloneText: {
     fontSize: 14,
-    color: '#666',
+    fontFamily: Fonts.body,
+    color: Colors.ink2,
   },
 });
