@@ -898,6 +898,28 @@
     <div class="toast" id="toast"></div>
 
     <script>
+        // Admin key: the server checks X-Admin-Key on uploads, deletes and analytics.
+        // It is asked once and kept in this browser only.
+        const ADMIN_KEY_STORAGE = 'puzzleAdminKey';
+        function getAdminKey(forceAsk) {
+            let key = localStorage.getItem(ADMIN_KEY_STORAGE);
+            if (!key || forceAsk) {
+                key = (window.prompt('Enter the admin key (ADMIN_API_KEY on the server):') || '').trim();
+                if (key) localStorage.setItem(ADMIN_KEY_STORAGE, key);
+            }
+            return key;
+        }
+        const nativeFetch = window.fetch.bind(window);
+        window.fetch = async function (url, options = {}) {
+            if (typeof url !== 'string' || !url.startsWith('/api/')) return nativeFetch(url, options);
+            const withKey = (key) => ({ ...options, headers: { ...(options.headers || {}), 'X-Admin-Key': key || '' } });
+            let response = await nativeFetch(url, withKey(getAdminKey(false)));
+            if (response.status === 401) {
+                localStorage.removeItem(ADMIN_KEY_STORAGE);
+                response = await nativeFetch(url, withKey(getAdminKey(true)));
+            }
+            return response;
+        };
         let currentPeriod = 7;
         let selectedEmoji = '🐾';
         let selectedColor = '#667eea';
