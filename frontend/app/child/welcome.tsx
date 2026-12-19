@@ -14,6 +14,8 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { createUserProfile, updateStreak } from '../../services/firebase-service';
+import { Colors, Fonts, Shadows } from '../../constants/theme';
+import Pip from '../../components/Pip';
 
 export default function Welcome() {
   const router = useRouter();
@@ -69,9 +71,9 @@ export default function Welcome() {
       >
         {/* Welcome Animation */}
         <View style={styles.welcomeContainer}>
-          <Ionicons name="hand-right" size={80} color="#FFD700" />
+          <Pip size={110} mood="wink" />
           <Text style={styles.welcomeTitle}>Welcome!</Text>
-          <Text style={styles.welcomeText}>Let's get started with puzzles!</Text>
+          <Text style={styles.welcomeText}>I'm Pip. Let's play puzzles!</Text>
         </View>
 
         {/* Name Input Card */}
@@ -94,11 +96,11 @@ export default function Welcome() {
             disabled={loading}
           >
             {loading ? (
-              <ActivityIndicator color="white" />
+              <ActivityIndicator color={Colors.paper} />
             ) : (
               <>
                 <Text style={styles.continueButtonText}>Continue</Text>
-                <Ionicons name="arrow-forward" size={24} color="white" />
+                <Ionicons name="arrow-forward" size={24} color={Colors.paper} />
               </>
             )}
           </TouchableOpacity>
@@ -120,7 +122,7 @@ export default function Welcome() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFCDC9',
+    backgroundColor: Colors.coral200,
   },
   content: {
     flex: 1,
@@ -133,43 +135,41 @@ const styles = StyleSheet.create({
   },
   welcomeTitle: {
     fontSize: 48,
-    fontWeight: 'bold',
-    color: '#FD7979',
+    fontFamily: Fonts.display,
+    color: Colors.coral600,
     marginTop: 20,
   },
   welcomeText: {
     fontSize: 20,
-    color: '#FD7979',
+    fontFamily: Fonts.body,
+    color: Colors.coral600,
     marginTop: 10,
   },
   inputCard: {
-    backgroundColor: 'white',
+    backgroundColor: Colors.paper,
     borderRadius: 20,
     padding: 25,
     marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
-    elevation: 5,
+    ...Shadows.s2,
   },
   inputLabel: {
     fontSize: 20,
-    fontWeight: 'bold',
-    color: '#333',
+    fontFamily: Fonts.heading,
+    color: Colors.ink,
     marginBottom: 15,
   },
   input: {
-    backgroundColor: '#F5F5F5',
+    backgroundColor: Colors.slate,
     borderRadius: 12,
     padding: 18,
     fontSize: 18,
+    fontFamily: Fonts.body,
     borderWidth: 2,
-    borderColor: '#FD7979',
+    borderColor: Colors.coral600,
     marginBottom: 20,
   },
   continueButton: {
-    backgroundColor: '#FD7979',
+    backgroundColor: Colors.coral600,
     borderRadius: 15,
     padding: 18,
     flexDirection: 'row',
@@ -178,28 +178,29 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   continueButtonDisabled: {
-    backgroundColor: '#FDACAC',
+    backgroundColor: Colors.coral400,
   },
   continueButtonText: {
     fontSize: 20,
-    fontWeight: 'bold',
-    color: 'white',
+    fontFamily: Fonts.heading,
+    color: Colors.paper,
   },
   factsCard: {
-    backgroundColor: '#FFF3E0',
+    backgroundColor: Colors.amber50,
     borderRadius: 15,
     padding: 20,
     alignItems: 'center',
   },
   factsTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
-    color: '#F57C00',
+    fontFamily: Fonts.heading,
+    color: Colors.amber700,
     marginBottom: 10,
   },
   factsText: {
     fontSize: 14,
-    color: '#666',
+    fontFamily: Fonts.body,
+    color: Colors.ink2,
     textAlign: 'center',
     lineHeight: 20,
   },

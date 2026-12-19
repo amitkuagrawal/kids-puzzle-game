@@ -23,6 +23,18 @@ export const Colors = {
   sky300:   '#87CEEB',
   pink400:  '#FF69B4',
 
+  // Soft tints & deep accents (screen backgrounds, info cards, parent area)
+  blue50:   '#E3F2FD',
+  blue700:  '#1976D2',
+  amber50:  '#FFF3E0',
+  amber700: '#F57C00',
+  purple50: '#F3E5F5',
+  purple300:'#CE93D8',
+  purple800:'#6A1B9A',
+  green200: '#A5D6A7',
+  silver:   '#C0C0C0',
+  bronze:   '#CD7F32',
+
   // Reward chrome
   coin:     '#FFC93C',
   coinDeep: '#E59E00',
