@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi import FastAPI, APIRouter, Depends, Header, HTTPException
 from fastapi.responses import HTMLResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -26,6 +26,19 @@ app = FastAPI()
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
+
+
+# Admin auth: content uploads, deletes and analytics need the X-Admin-Key header.
+# Set ADMIN_API_KEY on the server. If it is unset, admin routes are closed (503).
+async def require_admin(x_admin_key: Optional[str] = Header(default=None)):
+    expected = os.environ.get("ADMIN_API_KEY", "")
+    if not expected:
+        raise HTTPException(status_code=503, detail="Admin access is not configured on this server")
+    if not x_admin_key or not secrets.compare_digest(x_admin_key, expected):
+        raise HTTPException(status_code=401, detail="Admin key missing or wrong")
+
+
+admin_only = [Depends(require_admin)]
 
 
 # Define Models
@@ -146,7 +159,7 @@ class AnalyticsEventCreate(BaseModel):
     device_type: Optional[str] = None
 
 # Category Routes
-@api_router.post("/categories", response_model=CategoryResponse)
+@api_router.post("/categories", response_model=CategoryResponse, dependencies=admin_only)
 async def create_category(category: CategoryCreate):
     """Create a new category"""
     try:
@@ -198,7 +211,7 @@ async def get_all_categories():
         logging.error(f"Error fetching categories: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@api_router.delete("/categories/{category_id}")
+@api_router.delete("/categories/{category_id}", dependencies=admin_only)
 async def delete_category(category_id: str):
     """Delete a category (images in category remain but become uncategorized)"""
     try:
@@ -221,7 +234,7 @@ async def delete_category(category_id: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 # Puzzle Image Routes
-@api_router.post("/puzzles", response_model=PuzzleImageResponse)
+@api_router.post("/puzzles", response_model=PuzzleImageResponse, dependencies=admin_only)
 async def create_puzzle(puzzle: PuzzleImageCreate):
     """Admin endpoint to upload a new puzzle image"""
     try:
@@ -245,7 +258,7 @@ async def create_puzzle(puzzle: PuzzleImageCreate):
         logging.error(f"Error creating puzzle: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@api_router.post("/puzzles/bulk")
+@api_router.post("/puzzles/bulk", dependencies=admin_only)
 async def bulk_upload_puzzles(request: BulkUploadRequest):
     """Bulk upload multiple puzzle images to a category"""
     try:
@@ -424,7 +437,7 @@ async def get_puzzles_by_category(category_name: str):
         logging.error(f"Error fetching puzzles by category: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@api_router.delete("/puzzles/{puzzle_id}")
+@api_router.delete("/puzzles/{puzzle_id}", dependencies=admin_only)
 async def delete_puzzle(puzzle_id: str):
     """Admin endpoint to delete a puzzle image"""
     try:
@@ -432,6 +445,8 @@ async def delete_puzzle(puzzle_id: str):
         if result.deleted_count == 0:
             raise HTTPException(status_code=404, detail="Puzzle not found")
         return {"message": "Puzzle deleted successfully"}
+    except HTTPException:
+        raise
     except Exception as e:
         logging.error(f"Error deleting puzzle: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -510,7 +525,7 @@ async def log_analytics_event(event: AnalyticsEventCreate):
         logging.error(f"Error logging analytics event: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@api_router.get("/analytics/metrics")
+@api_router.get("/analytics/metrics", dependencies=admin_only)
 async def get_analytics_metrics(days: int = 7):
     """Get analytics metrics for the specified number of days"""
     try:
@@ -725,6 +740,17 @@ async def get_group_leaderboard(code: str):
 async def root():
     return {"message": "Puzzle API is running"}
 
+
+@api_router.get("/health")
+async def health():
+    """Liveness + database check, used by the host's health checks."""
+    try:
+        await db.command("ping")
+    except Exception as e:
+        logging.error(f"Health check: database unreachable: {e}")
+        raise HTTPException(status_code=503, detail="database unreachable")
+    return {"status": "ok"}
+
 # Web Admin Dashboard (Analytics + Image Management)
 @api_router.get("/admin-dashboard", response_class=HTMLResponse)
 async def admin_dashboard():
@@ -752,10 +778,13 @@ async def analytics_dashboard():
 # Include the router in the main app
 app.include_router(api_router)
 
+# The mobile app does not need CORS; this only matters for browsers.
+# CORS_ORIGINS is a comma-separated list, "*" by default. No cookies are used.
+_cors_origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", "*").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=["*"],
+    allow_credentials=False,
+    allow_origins=_cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )

@@ -1,0 +1,24 @@
+# Render Blueprint for the puzzle game backend (FastAPI + MongoDB Atlas).
+# See docs/DEPLOY_BACKEND.md for the step-by-step setup.
+services:
+  - type: web
+    name: kids-puzzle-backend
+    runtime: python
+    rootDir: backend
+    plan: free            # free sleeps after 15 min idle; switch to "starter" before the closed test
+    region: frankfurt     # pick the region closest to your players
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: MONGO_URL
+        sync: false       # paste the Atlas connection string in the Render dashboard
+      - key: DB_NAME
+        value: kids_puzzle
+      - key: ADMIN_API_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: "*"
