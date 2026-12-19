@@ -11,12 +11,12 @@
     "preview": {
       "distribution": "internal",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_BACKEND_URL": "https://REPLACE-WITH-STAGING-BACKEND" }
+      "env": { "EXPO_PUBLIC_BACKEND_URL": "https://kids-puzzle-backend.onrender.com" }
     },
     "production": {
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" },
-      "env": { "EXPO_PUBLIC_BACKEND_URL": "https://REPLACE-WITH-PRODUCTION-BACKEND" }
+      "env": { "EXPO_PUBLIC_BACKEND_URL": "https://kids-puzzle-backend.onrender.com" }
     }
   },
   "submit": {

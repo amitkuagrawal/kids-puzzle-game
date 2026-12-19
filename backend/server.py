@@ -796,6 +796,21 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+@app.on_event("startup")
+async def seed_content():
+    # A fresh database (for example a new Atlas cluster) gets the bundled puzzle packs.
+    # Packs that already exist are left alone; run load_content.py to refresh them.
+    if os.environ.get("SEED_CONTENT_ON_STARTUP", "1") != "1":
+        return
+    try:
+        from load_content import load_missing
+        loaded = await load_missing(db)
+        if loaded:
+            logger.info("Seeded content packs: %s", ", ".join(loaded))
+    except Exception:
+        logger.exception("Content seeding failed; the API still starts")
+
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
     client.close()
