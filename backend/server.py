@@ -5,6 +5,7 @@ from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
+import secrets
 from pathlib import Path
 from pydantic import BaseModel, Field
 from typing import List, Optional, Dict
@@ -562,6 +563,163 @@ async def get_analytics_metrics(days: int = 7):
     except Exception as e:
         logging.error(f"Error fetching analytics: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+# ==================== FRIEND GROUPS & LEADERBOARD ====================
+# Groups and player stats are stored on the server so a group code made on a
+# parent's phone works on every child's device. Only a first name and game
+# stats are kept for each player; the parent email is never sent back out.
+
+GROUP_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I lookalikes
+GROUP_CODE_LEN = 6
+
+
+def _new_group_code() -> str:
+    return "".join(secrets.choice(GROUP_CODE_CHARS) for _ in range(GROUP_CODE_LEN))
+
+
+def _normalize_code(code: str) -> str:
+    code = (code or "").strip().upper()
+    if len(code) != GROUP_CODE_LEN or any(c not in GROUP_CODE_CHARS for c in code):
+        raise HTTPException(status_code=404, detail="Group not found")
+    return code
+
+
+class GroupCreate(BaseModel):
+    groupName: str = Field(..., min_length=1, max_length=40)
+    parentEmail: str = Field(..., min_length=3, max_length=120)
+
+
+class GroupResponse(BaseModel):
+    groupId: str
+    groupName: str
+    createdAt: str
+    memberCount: int
+    isActive: bool
+
+
+class PlayerStats(BaseModel):
+    userId: str = Field(..., min_length=1, max_length=80)
+    displayName: str = Field(..., min_length=1, max_length=20)
+    currentLevel: int = Field(1, ge=1, le=6)
+    totalPuzzlesCompleted: int = Field(0, ge=0)
+    levelCompletions: Dict[str, int] = Field(default_factory=dict)
+    currentStreak: int = Field(0, ge=0)
+    achievements: List[str] = Field(default_factory=list)
+    lastPlayedDate: Optional[str] = None
+
+
+class LeaderboardEntryResponse(BaseModel):
+    userId: str
+    displayName: str
+    currentLevel: int
+    totalPuzzlesCompleted: int
+    levelCompletionPercentage: int
+    currentStreak: int
+    achievements: List[str]
+    lastPlayedDate: Optional[str] = None
+    rank: int
+
+
+async def _group_response(doc) -> GroupResponse:
+    members = await db.players.count_documents({"groupId": doc["_id"]})
+    return GroupResponse(
+        groupId=doc["_id"],
+        groupName=doc["groupName"],
+        createdAt=doc["createdAt"],
+        memberCount=members,
+        isActive=doc.get("isActive", True),
+    )
+
+
+def _player_fields(stats: PlayerStats) -> dict:
+    data = stats.model_dump(exclude={"userId"})
+    data["displayName"] = data["displayName"].strip()
+    data["updatedAt"] = datetime.utcnow().isoformat()
+    return data
+
+
+@api_router.post("/groups", response_model=GroupResponse)
+async def create_group(group: GroupCreate):
+    if "@" not in group.parentEmail:
+        raise HTTPException(status_code=400, detail="A valid parent email is needed")
+    for _ in range(20):
+        code = _new_group_code()
+        if not await db.groups.find_one({"_id": code}):
+            break
+    else:
+        raise HTTPException(status_code=503, detail="Could not make a group code, try again")
+    doc = {
+        "_id": code,
+        "groupName": group.groupName.strip(),
+        "parentEmail": group.parentEmail.strip().lower(),
+        "createdAt": datetime.utcnow().isoformat(),
+        "isActive": True,
+    }
+    await db.groups.insert_one(doc)
+    return await _group_response(doc)
+
+
+@api_router.get("/groups/{code}", response_model=GroupResponse)
+async def get_group(code: str):
+    doc = await db.groups.find_one({"_id": _normalize_code(code)})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Group not found")
+    return await _group_response(doc)
+
+
+@api_router.post("/groups/{code}/join", response_model=GroupResponse)
+async def join_group(code: str, stats: PlayerStats):
+    doc = await db.groups.find_one({"_id": _normalize_code(code)})
+    if not doc or not doc.get("isActive", True):
+        raise HTTPException(status_code=404, detail="Group not found")
+    fields = _player_fields(stats)
+    fields["groupId"] = doc["_id"]
+    await db.players.update_one({"_id": stats.userId}, {"$set": fields}, upsert=True)
+    return await _group_response(doc)
+
+
+@api_router.post("/players/{user_id}/leave")
+async def leave_group(user_id: str):
+    await db.players.update_one({"_id": user_id}, {"$set": {"groupId": None}})
+    return {"ok": True}
+
+
+@api_router.put("/players/{user_id}")
+async def sync_player(user_id: str, stats: PlayerStats):
+    if stats.userId != user_id:
+        raise HTTPException(status_code=400, detail="userId does not match")
+    # Only players who are already in a group are stored; playing alone
+    # keeps everything on the device.
+    result = await db.players.update_one(
+        {"_id": user_id, "groupId": {"$ne": None}}, {"$set": _player_fields(stats)}
+    )
+    return {"ok": True, "synced": result.matched_count > 0}
+
+
+@api_router.get("/groups/{code}/leaderboard", response_model=List[LeaderboardEntryResponse])
+async def get_group_leaderboard(code: str):
+    code = _normalize_code(code)
+    if not await db.groups.find_one({"_id": code}):
+        raise HTTPException(status_code=404, detail="Group not found")
+    players = await db.players.find({"groupId": code}).to_list(500)
+    players.sort(key=lambda p: (-p.get("currentLevel", 1), -p.get("totalPuzzlesCompleted", 0)))
+    entries = []
+    for i, p in enumerate(players[:50]):
+        level = min(p.get("currentLevel", 1), 5)
+        done = sum(int(v) for v in (p.get("levelCompletions") or {}).values())
+        entries.append(LeaderboardEntryResponse(
+            userId=p["_id"],
+            displayName=p.get("displayName", "Player"),
+            currentLevel=p.get("currentLevel", 1),
+            totalPuzzlesCompleted=p.get("totalPuzzlesCompleted", 0),
+            levelCompletionPercentage=min(100, round(done / (level * 5) * 100)),
+            currentStreak=p.get("currentStreak", 0),
+            achievements=p.get("achievements", []),
+            lastPlayedDate=p.get("lastPlayedDate"),
+            rank=i + 1,
+        ))
+    return entries
+
 
 @api_router.get("/")
 async def root():
