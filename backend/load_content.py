@@ -9,11 +9,9 @@ from dotenv import load_dotenv
 from datetime import datetime
 
 ROOT = Path(__file__).parent
-load_dotenv(ROOT / ".env")
-db = AsyncIOMotorClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
 CONTENT = ROOT / "content"
 
-async def load_file(path: Path):
+async def load_file(db, path: Path):
     data = json.loads(path.read_text())
     pack = data["pack"]
     await db.categories.update_one(
@@ -36,9 +34,28 @@ async def load_file(path: Path):
         )
     print(f"Loaded {pack['name']}: {len(data['items'])} items")
 
-async def main():
+async def load_all(db):
     for f in sorted(CONTENT.glob("*.json")):
-        await load_file(f)
+        await load_file(db, f)
+
+
+async def load_missing(db):
+    """Load only the packs whose category is not in the database yet.
+    The server runs this at startup, so a fresh database gets the puzzles
+    without anyone running this script by hand."""
+    loaded = []
+    for f in sorted(CONTENT.glob("*.json")):
+        name = json.loads(f.read_text())["pack"]["name"]
+        if not await db.categories.find_one({"name": name}):
+            await load_file(db, f)
+            loaded.append(name)
+    return loaded
+
+
+async def main():
+    load_dotenv(ROOT / ".env")
+    db = AsyncIOMotorClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
+    await load_all(db)
 
 if __name__ == "__main__":
     asyncio.run(main())
