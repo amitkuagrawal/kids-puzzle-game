@@ -13,7 +13,7 @@ import {
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { createGroup, Group } from '../../services/firebase-service';
+import { createGroup, Group, GroupNetworkError } from '../../services/firebase-service';
 
 const { height } = Dimensions.get('window');
 
@@ -42,7 +42,11 @@ export default function ParentDashboard() {
       setCreatedGroup(group);
     } catch (error) {
       console.error('Error creating group:', error);
-      Alert.alert('Error', 'Could not create group.');
+      if (error instanceof GroupNetworkError) {
+        Alert.alert('No Internet', 'Creating a group needs the internet. Please try again when you are online.');
+      } else {
+        Alert.alert('Error', 'Could not create group.');
+      }
     } finally {
       setLoading(false);
     }

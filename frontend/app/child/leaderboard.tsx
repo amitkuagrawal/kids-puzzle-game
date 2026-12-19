@@ -15,6 +15,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   getUserProfile,
   getGroupLeaderboard,
+  getGroup,
+  GroupNetworkError,
   LeaderboardEntry,
   ACHIEVEMENTS,
 } from '../../services/firebase-service';
@@ -61,11 +63,19 @@ export default function Leaderboard() {
         return;
       }
 
+      const group = await getGroup(profile.groupId, { allowCached: true }).catch(() => null);
+      if (group) setGroupName(group.groupName);
+
       const data = await getGroupLeaderboard(profile.groupId);
       setLeaderboard(data);
     } catch (error) {
       console.error('Error loading leaderboard:', error);
-      Alert.alert('Error', 'Could not load leaderboard. Please try again.');
+      Alert.alert(
+        error instanceof GroupNetworkError ? 'No Internet' : 'Error',
+        error instanceof GroupNetworkError
+          ? 'The leaderboard needs the internet. Pull down to try again when you are online.'
+          : 'Could not load leaderboard. Please try again.'
+      );
     } finally {
       setLoading(false);
     }
@@ -154,7 +164,8 @@ export default function Leaderboard() {
       <View style={styles.infoBanner}>
         <Ionicons name="trophy" size={24} color="#FFD700" />
         <Text style={styles.infoText}>
-          {leaderboard.length} {leaderboard.length === 1 ? 'player' : 'players'} in your group
+          {leaderboard.length} {leaderboard.length === 1 ? 'player' : 'players'} in{' '}
+          {groupName || 'your group'}
         </Text>
       </View>
 

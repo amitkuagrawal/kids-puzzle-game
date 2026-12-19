@@ -14,7 +14,7 @@ import {
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { joinGroup, getGroup } from '../../services/firebase-service';
+import { joinGroup, GroupNetworkError } from '../../services/firebase-service';
 
 const { height } = Dimensions.get('window');
 
@@ -40,25 +40,21 @@ export default function JoinGroup() {
     setLoading(true);
 
     try {
-      const group = await getGroup(code);
-
-      if (!group) {
-        Alert.alert('Group Not Found', `No group found with code "${code}".`);
-        setLoading(false);
-        return;
-      }
-
       const success = await joinGroup(code);
 
       if (success) {
         // Navigate directly to level-select after successful join
         router.replace('/child/level-select');
       } else {
-        Alert.alert('Error', 'Could not join group.');
+        Alert.alert('Group Not Found', `No group found with code "${code}".`);
       }
     } catch (error) {
       console.error('Error joining group:', error);
-      Alert.alert('Error', 'Could not join group.');
+      if (error instanceof GroupNetworkError) {
+        Alert.alert('No Internet', 'Joining a group needs the internet. Please try again when you are online.');
+      } else {
+        Alert.alert('Error', 'Could not join group.');
+      }
     } finally {
       setLoading(false);
     }

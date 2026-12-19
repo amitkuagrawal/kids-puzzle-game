@@ -44,7 +44,6 @@ export interface LeaderboardEntry {
 const USER_ID_KEY = '@user_id';
 const USER_PROFILE_KEY = '@user_profile';
 const GROUPS_KEY = '@groups';
-const ALL_USERS_KEY = '@all_users';
 
 // Achievement definitions
 export const ACHIEVEMENTS = {
@@ -78,24 +77,6 @@ const saveAllGroups = async (groups: { [key: string]: Group }): Promise<void> =>
     await AsyncStorage.setItem(GROUPS_KEY, JSON.stringify(groups));
   } catch (error) {
     console.error('Error saving groups:', error);
-  }
-};
-
-const getAllUsers = async (): Promise<{ [key: string]: UserProfile }> => {
-  try {
-    const usersJson = await AsyncStorage.getItem(ALL_USERS_KEY);
-    return usersJson ? JSON.parse(usersJson) : {};
-  } catch (error) {
-    console.error('Error getting all users:', error);
-    return {};
-  }
-};
-
-const saveAllUsers = async (users: { [key: string]: UserProfile }): Promise<void> => {
-  try {
-    await AsyncStorage.setItem(ALL_USERS_KEY, JSON.stringify(users));
-  } catch (error) {
-    console.error('Error saving all users:', error);
   }
 };
 
@@ -143,11 +124,6 @@ export const createUserProfile = async (displayName: string): Promise<UserProfil
 
     // Save to local storage
     await AsyncStorage.setItem(USER_PROFILE_KEY, JSON.stringify(userProfile));
-    
-    // Also save to all users for leaderboard
-    const allUsers = await getAllUsers();
-    allUsers[userId] = userProfile;
-    await saveAllUsers(allUsers);
 
     return userProfile;
   } catch (error) {
@@ -185,11 +161,6 @@ export const updateUserProfile = async (updates: Partial<UserProfile>): Promise<
 
     // Save to local storage
     await AsyncStorage.setItem(USER_PROFILE_KEY, JSON.stringify(updatedProfile));
-    
-    // Also update in all users
-    const allUsers = await getAllUsers();
-    allUsers[currentProfile.userId] = updatedProfile;
-    await saveAllUsers(allUsers);
   } catch (error) {
     console.error('Error updating user profile:', error);
     throw error;
@@ -318,6 +289,9 @@ export const recordPuzzleCompletion = async (level: number): Promise<{
       achievements: newAchievements,
     });
 
+    // Let friends in the group see the new progress (no-op when playing alone)
+    syncProfileToServer();
+
     return {
       levelUnlocked,
       newAchievements: newAchievements.filter((a) => !profile.achievements.includes(a)),
@@ -329,203 +303,194 @@ export const recordPuzzleCompletion = async (level: number): Promise<{
 };
 
 // ==================== GROUP MANAGEMENT ====================
+// Groups and the group leaderboard live on our backend (FastAPI + MongoDB), so
+// a code a parent makes on one phone works on every child's phone. The child's
+// own profile stays on the device; its stats are copied to the server only
+// while the child is in a group. A cached copy of the group is kept so the
+// "welcome back" screen still works offline.
 
-/**
- * Generate unique group code (6 characters)
- */
-const generateGroupCode = (): string => {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Exclude similar chars
-  let code = '';
-  for (let i = 0; i < 6; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length));
+const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+const REQUEST_TIMEOUT_MS = 8000;
+
+/** Thrown when the server can't be reached (offline, timeout, 5xx). */
+export class GroupNetworkError extends Error {
+  constructor(message = 'Could not reach the server') {
+    super(message);
+    this.name = 'GroupNetworkError';
   }
-  return code;
-};
+}
 
-/**
- * Create a new group (by parent)
- */
-export const createGroup = async (
-  groupName: string,
-  parentEmail: string
-): Promise<Group> => {
+const api = async (path: string, init: RequestInit = {}): Promise<Response> => {
+  if (!BACKEND_URL) throw new GroupNetworkError('Backend URL is not configured');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const groups = await getAllGroups();
-    
-    let groupCode = generateGroupCode();
-    let attempts = 0;
-
-    // Ensure unique group code
-    while (attempts < 10) {
-      if (!groups[groupCode]) {
-        break;
-      }
-      groupCode = generateGroupCode();
-      attempts++;
-    }
-
-    const group: Group = {
-      groupId: groupCode,
-      groupName,
-      createdBy: parentEmail,
-      parentEmail,
-      createdAt: new Date().toISOString(),
-      memberCount: 0,
-      isActive: true,
-    };
-
-    // Save group
-    groups[groupCode] = group;
-    await saveAllGroups(groups);
-
-    return group;
+    const res = await fetch(`${BACKEND_URL}/api${path}`, {
+      ...init,
+      headers: { 'Content-Type': 'application/json', ...(init.headers || {}) },
+      signal: controller.signal,
+    });
+    if (res.status >= 500) throw new GroupNetworkError(`Server error ${res.status}`);
+    return res;
   } catch (error) {
-    console.error('Error creating group:', error);
-    throw error;
+    if (error instanceof GroupNetworkError) throw error;
+    throw new GroupNetworkError();
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+const cacheGroup = async (group: Group): Promise<void> => {
+  const groups = await getAllGroups();
+  groups[group.groupId] = group;
+  await saveAllGroups(groups);
+};
+
+const toServerStats = (p: UserProfile) => ({
+  userId: p.userId,
+  displayName: p.displayName,
+  currentLevel: p.currentLevel,
+  totalPuzzlesCompleted: p.totalPuzzlesCompleted,
+  levelCompletions: Object.fromEntries(
+    Object.entries(p.levelCompletions || {}).map(([k, v]) => [String(k), v])
+  ),
+  currentStreak: p.currentStreak,
+  achievements: p.achievements,
+  lastPlayedDate: p.lastPlayedDate,
+});
+
+const fromServerGroup = (g: any, parentEmail = ''): Group => ({
+  groupId: g.groupId,
+  groupName: g.groupName,
+  createdBy: parentEmail,
+  parentEmail,
+  createdAt: g.createdAt,
+  memberCount: g.memberCount ?? 0,
+  isActive: g.isActive ?? true,
+});
+
+/**
+ * Copy the child's stats to the server so friends see them on the
+ * leaderboard. Does nothing when the child plays alone. Never throws.
+ */
+export const syncProfileToServer = async (profile?: UserProfile | null): Promise<void> => {
+  try {
+    const p = profile ?? (await getUserProfile());
+    if (!p || !p.groupId) return;
+    await api(`/players/${encodeURIComponent(p.userId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(toServerStats(p)),
+    });
+  } catch (error) {
+    console.log('Leaderboard sync skipped:', (error as Error).message);
   }
 };
 
 /**
- * Join a group
+ * Create a new group (by parent). Throws GroupNetworkError when offline.
+ */
+export const createGroup = async (groupName: string, parentEmail: string): Promise<Group> => {
+  const res = await api('/groups', {
+    method: 'POST',
+    body: JSON.stringify({ groupName, parentEmail }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.detail || `Could not create group (${res.status})`);
+  }
+  const group = fromServerGroup(await res.json(), parentEmail);
+  await cacheGroup(group);
+  return group;
+};
+
+/**
+ * Join a group. Returns false when the code doesn't exist.
+ * Throws GroupNetworkError when offline.
  */
 export const joinGroup = async (groupCode: string): Promise<boolean> => {
-  try {
-    const groupCodeUpper = groupCode.toUpperCase().trim();
-    const groups = await getAllGroups();
+  const code = groupCode.toUpperCase().trim();
+  const profile = await getUserProfile();
+  if (!profile) throw new Error('User profile not found');
 
-    // Check if group exists
-    if (!groups[groupCodeUpper]) {
-      return false;
-    }
+  const res = await api(`/groups/${encodeURIComponent(code)}/join`, {
+    method: 'POST',
+    body: JSON.stringify(toServerStats(profile)),
+  });
+  if (res.status === 404) return false;
+  if (!res.ok) throw new Error(`Could not join group (${res.status})`);
 
-    const group = groups[groupCodeUpper];
-    if (!group.isActive) {
-      return false;
-    }
-
-    // Update user's group
-    await updateUserProfile({ groupId: groupCodeUpper });
-
-    // Increment member count
-    group.memberCount++;
-    groups[groupCodeUpper] = group;
-    await saveAllGroups(groups);
-
-    return true;
-  } catch (error) {
-    console.error('Error joining group:', error);
-    return false;
-  }
+  await cacheGroup(fromServerGroup(await res.json()));
+  await updateUserProfile({ groupId: code });
+  return true;
 };
 
 /**
- * Leave a group
+ * Leave a group. Leaves on the device right away; tells the server when it can.
  */
 export const leaveGroup = async (): Promise<void> => {
+  const profile = await getUserProfile();
+  if (!profile || !profile.groupId) return;
+  await updateUserProfile({ groupId: null });
   try {
-    const profile = await getUserProfile();
-    if (!profile || !profile.groupId) return;
-
-    const groups = await getAllGroups();
-    const group = groups[profile.groupId];
-
-    // Update user's profile
-    await updateUserProfile({ groupId: null });
-
-    // Decrement member count
-    if (group) {
-      group.memberCount = Math.max(0, group.memberCount - 1);
-      groups[profile.groupId] = group;
-      await saveAllGroups(groups);
-    }
+    await api(`/players/${encodeURIComponent(profile.userId)}/leave`, { method: 'POST' });
   } catch (error) {
-    console.error('Error leaving group:', error);
-    throw error;
+    console.log('Leave group not sent to server:', (error as Error).message);
   }
 };
 
 /**
- * Get group details
+ * Get group details. Returns null when the code doesn't exist.
+ * When offline: returns the cached copy if `allowCached` is set, else throws
+ * GroupNetworkError.
  */
-export const getGroup = async (groupCode: string): Promise<Group | null> => {
+export const getGroup = async (
+  groupCode: string,
+  options: { allowCached?: boolean } = {}
+): Promise<Group | null> => {
+  const code = groupCode.toUpperCase().trim();
   try {
-    const groups = await getAllGroups();
-    return groups[groupCode.toUpperCase()] || null;
+    const res = await api(`/groups/${encodeURIComponent(code)}`);
+    if (res.status === 404) return null;
+    if (!res.ok) throw new GroupNetworkError(`Server error ${res.status}`);
+    const cached = (await getAllGroups())[code];
+    const group = fromServerGroup(await res.json(), cached?.parentEmail || '');
+    await cacheGroup(group);
+    return group;
   } catch (error) {
-    console.error('Error getting group:', error);
-    return null;
+    if (options.allowCached && error instanceof GroupNetworkError) {
+      return (await getAllGroups())[code] || null;
+    }
+    throw error;
   }
 };
 
 // ==================== LEADERBOARD ====================
 
 /**
- * Get leaderboard for a group
+ * Get leaderboard for a group from the server.
+ * Throws GroupNetworkError when offline.
  */
 export const getGroupLeaderboard = async (groupCode: string): Promise<LeaderboardEntry[]> => {
-  try {
-    const allUsers = await getAllUsers();
-    const groupCodeUpper = groupCode.toUpperCase();
-    
-    // Filter users in this group
-    const groupUsers = Object.values(allUsers).filter(
-      user => user.groupId === groupCodeUpper
-    );
-
-    // Sort by level (desc), then by total puzzles (desc)
-    groupUsers.sort((a, b) => {
-      if (b.currentLevel !== a.currentLevel) {
-        return b.currentLevel - a.currentLevel;
-      }
-      return b.totalPuzzlesCompleted - a.totalPuzzlesCompleted;
-    });
-
-    // Create leaderboard entries
-    const leaderboard: LeaderboardEntry[] = groupUsers.map((user, index) => {
-      const totalPuzzlesInLevels = user.currentLevel * 5;
-      const completedPuzzles = Object.values(user.levelCompletions).reduce(
-        (sum, count) => sum + count,
-        0
-      );
-      const completionPercentage =
-        totalPuzzlesInLevels > 0
-          ? Math.round((completedPuzzles / totalPuzzlesInLevels) * 100)
-          : 0;
-
-      return {
-        userId: user.userId,
-        displayName: user.displayName,
-        currentLevel: user.currentLevel,
-        totalPuzzlesCompleted: user.totalPuzzlesCompleted,
-        levelCompletionPercentage: completionPercentage,
-        currentStreak: user.currentStreak,
-        achievements: user.achievements,
-        lastPlayedDate: user.lastPlayedDate,
-        rank: index + 1,
-      };
-    });
-
-    return leaderboard.slice(0, 50); // Limit to 50
-  } catch (error) {
-    console.error('Error getting leaderboard:', error);
-    return [];
-  }
+  const code = groupCode.toUpperCase().trim();
+  // Make sure our own latest stats are on the board first.
+  await syncProfileToServer();
+  const res = await api(`/groups/${encodeURIComponent(code)}/leaderboard`);
+  if (res.status === 404) return [];
+  if (!res.ok) throw new GroupNetworkError(`Server error ${res.status}`);
+  return (await res.json()) as LeaderboardEntry[];
 };
 
 /**
- * Get user's rank in group
+ * Get user's rank in group (0 when not in a group or offline).
  */
 export const getUserRank = async (): Promise<number> => {
   try {
     const profile = await getUserProfile();
     if (!profile || !profile.groupId) return 0;
-
     const leaderboard = await getGroupLeaderboard(profile.groupId);
     const userEntry = leaderboard.find((entry) => entry.userId === profile.userId);
-
     return userEntry ? userEntry.rank : 0;
-  } catch (error) {
-    console.error('Error getting user rank:', error);
+  } catch {
     return 0;
   }
 };

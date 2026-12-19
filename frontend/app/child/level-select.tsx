@@ -119,7 +119,7 @@ export default function LevelSelect() {
 
       // Check if user is in a group
       if (profile.groupId) {
-        const group = await getGroup(profile.groupId);
+        const group = await getGroup(profile.groupId, { allowCached: true }).catch(() => null);
         if (group) {
           setUserGroup(group);
           setShowWelcomeBack(true);
@@ -170,9 +170,8 @@ export default function LevelSelect() {
         const response = await fetch(`${BACKEND_URL}/api/puzzles/preloaded`, {
           signal: controller.signal,
         });
-        clearTimeout(timeoutId);
-
         const categories = await response.json();
+        clearTimeout(timeoutId);
 
         // Get all puzzles from all categories (excluding Uncategorized)
         categories.forEach((cat: any) => {
@@ -206,11 +205,21 @@ export default function LevelSelect() {
 
       // Ensure we have enough puzzles
       const totalNeeded = 25; // 5 levels × 5 puzzles
-      if (allPuzzles.length < totalNeeded) {
-        // If we don't have enough unique puzzles, we'll repeat some
-        while (allPuzzles.length < totalNeeded) {
-          allPuzzles.push(...allPuzzles.slice(0, totalNeeded - allPuzzles.length));
+      if (allPuzzles.length === 0) {
+        // Backend answered but had no puzzles: repeating an empty list would
+        // loop forever and leave the spinner up, so use placeholders instead.
+        for (let i = 1; i <= totalNeeded; i++) {
+          allPuzzles.push({
+            id: `placeholder-${i}`,
+            name: `Puzzle ${i}`,
+            image_base64: '',
+            created_at: new Date().toISOString(),
+          });
         }
+      }
+      while (allPuzzles.length < totalNeeded) {
+        // Not enough unique puzzles: repeat some
+        allPuzzles.push(...allPuzzles.slice(0, totalNeeded - allPuzzles.length));
       }
 
       // Assign 5 puzzles to each level
