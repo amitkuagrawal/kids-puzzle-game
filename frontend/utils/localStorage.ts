@@ -1,5 +1,5 @@
-import * as LegacyFileSystem from 'expo-file-system/src/legacy/FileSystem';
-import { EncodingType } from 'expo-file-system/src/legacy/FileSystem.types';
+import * as LegacyFileSystem from 'expo-file-system/legacy';
+import { EncodingType } from 'expo-file-system/legacy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
