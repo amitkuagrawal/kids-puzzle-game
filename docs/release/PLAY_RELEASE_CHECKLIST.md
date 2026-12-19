@@ -11,6 +11,10 @@ Status of each item: DONE (in this branch), TODO (Amit), or BLOCKER (must fix be
   SDK 54 targets Android 16 (API 36), which Google Play requires for new apps since 31 Aug 2026.
 - **BLOCKER: production backend URL.** The app reads `EXPO_PUBLIC_BACKEND_URL`. Put the real HTTPS
   URL in `frontend/eas.json` (`production.env`). Without it, scores, packs and Learn content fail.
+- **TODO: Family groups and COPPA (PR 2).** Groups store the child's first name with a player ID on
+  the server and show it to other group members. Put the Parent Dashboard behind the parent gate, suggest
+  nicknames on the welcome screen, add a "delete this group" option for parents, and consider getting
+  legal advice on whether a formal parental consent step is needed.
 - **TODO: Parent gate.** The Parent Dashboard (asks for a parent email) and "My Pictures" (opens the
   photo picker) are reachable by a child with one tap. Add a simple grown-up check (for example
   "hold for 3 seconds" or "type the number nine as digits") in front of them. Families Policy
@@ -101,7 +105,10 @@ Answers for the app as it is today **[check again if anything changes]**:
   - Device or other IDs: **No** (the random session ID lives only in app storage; declare it under
     App interactions, not as a device ID **[GUESS, re-read Google's definition before submitting]**).
   - Photos: **No** (they stay on the device, and on-device processing is not "collected").
-  - Personal info (name, email): **No** (stored on device only).
+  - Personal info > Name: **Yes** (child's first name or nickname, only for players in a family group; PR 2). Not shared with third parties, purpose App functionality, optional.
+  - Personal info > Email address: **Yes** (parent email when creating a family group; PR 2). Not shared, purpose App functionality / Account management, optional.
+  - App activity > Other actions also covers group game stats (level, stars, streak).
+  - Shown to other group members on the leaderboard: that is in-app visibility, not "sharing" with a third party in Data safety terms **[GUESS, re-check Google's definitions]**.
 - If you add AdMob: also declare what Google's SDK collects (see AdMob's data disclosure page).
 
 ## 7. Store listing
