@@ -26,7 +26,7 @@ WHAT'S INSIDE
 MADE FOR FAMILIES
 • Designed for children ages 5 to 8, with simple packs for younger kids  [GUESS age bands]
 • No chat, no sign-up, no email needed from your child
-• No personal information is sent to our servers
+• Optional family groups are created by a parent; kids can use a nickname
 • [Pick one] No ads / Only child-safe, non-personalised ads approved for Google Play's Families program
 
 Puzzle Fun! helps with shape recognition, problem solving, patience and fine motor skills, and it
