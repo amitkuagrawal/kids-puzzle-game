@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, Pressable, ScrollView,
-  Image, ActivityIndicator, Dimensions, Alert, Modal,
+  Image, ActivityIndicator, Dimensions, Alert, Modal, Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -76,8 +76,12 @@ export default function PuzzleGallery() {
   };
 
   const pickImage = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') { Alert.alert('Permission needed', 'Please allow access to your photos'); return; }
+    // Android uses the system photo picker, which needs no storage permission
+    // (Google Play's photo/video permissions policy). iOS still asks.
+    if (Platform.OS !== 'android') {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') { Alert.alert('Permission needed', 'Please allow access to your photos'); return; }
+    }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsEditing: true, aspect: [4, 3], quality: 1 });
     if (!result.canceled && result.assets[0].uri) {
       try {
