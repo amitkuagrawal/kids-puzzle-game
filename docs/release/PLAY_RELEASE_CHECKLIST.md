@@ -20,8 +20,8 @@ Status of each item: DONE (in this branch), TODO (Amit), or BLOCKER (must fix be
 
 - `frontend/app.json`
   - App name "Puzzle Fun!", slug `puzzle-fun-kids`, scheme `puzzlefun`.
-  - `android.package`: `com.amitagrawal.puzzlefun` **[GUESS: this can never change after the first
-    upload. Pick your final one now, for example a company domain reversed.]**
+  - `android.package`: `com.kids.puzzlefun` (chosen by Amit). It can never change after the
+    first upload; if Play says it is already taken, pick another before the first upload.
   - `versionCode` 1; EAS auto-increments it on production builds.
   - Light mode only, new icon, adaptive icon and splash (the old splash image path pointed to a missing file).
   - Blocked permissions: storage/media, camera, microphone and `AD_ID`. Android uses the system photo
